@@ -1,0 +1,251 @@
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+.bw{position:relative;width:100%;height:200px;overflow:hidden;border-radius:20px;cursor:none}
+#bc{position:absolute;inset:0;width:100%;height:100%}
+.bc{position:absolute;inset:0;display:flex;align-items:center;padding:0 44px;pointer-events:none;z-index:3}
+.bt{font-family:'Syne',sans-serif}
+.bn{font-size:32px;font-weight:800;color:#fff;letter-spacing:-1px;line-height:1;text-shadow:0 0 40px rgba(160,100,255,0.8),0 2px 30px rgba(0,0,0,0.5)}
+.bs{font-size:13px;color:rgba(255,255,255,0.55);margin-top:7px;letter-spacing:1.5px;text-transform:uppercase}
+.cursor{position:absolute;pointer-events:none;z-index:10;transform:translate(-50%,-50%)}
+</style>
+
+<h2 class="sr-only">Ultra-interactive HR welcome banner with aurora, trails, and click bursts</h2>
+
+<div class="bw" id="bw">
+  <canvas id="bc"></canvas>
+  <div class="bc">
+    <div class="bt">
+      <div class="bn">Welcome, Aakash!</div>
+      <div class="bs">HR Administrator &nbsp;·&nbsp; Thu 04 Jun 2026</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const wrap = document.getElementById('bw');
+const C = document.getElementById('bc');
+const ctx = C.getContext('2d');
+let W,H,t=0;
+let mx=-999,my=-999,pmx=-999,pmy=-999;
+let trail=[],bursts=[],meteors=[];
+
+function resize(){
+  W=C.width=wrap.offsetWidth;
+  H=C.height=wrap.offsetHeight;
+}
+resize();
+
+function lerp(a,b,n){return a+(b-a)*n}
+function rand(a,b){return a+Math.random()*(b-a)}
+
+class TrailPoint{
+  constructor(x,y){this.x=x;this.y=y;this.life=1;this.r=rand(2,6)}
+  update(){this.life-=0.04}
+  dead(){return this.life<=0}
+}
+
+class Burst{
+  constructor(x,y){
+    this.x=x;this.y=y;this.particles=[];
+    const n=rand(18,28)|0;
+    const hue=rand(240,320)|0;
+    for(let i=0;i<n;i++){
+      const a=Math.random()*Math.PI*2;
+      const spd=rand(1.5,5);
+      this.particles.push({
+        x,y,vx:Math.cos(a)*spd,vy:Math.sin(a)*spd,
+        r:rand(1.5,4),life:1,
+        color:`hsl(${hue+rand(-30,30)},100%,${rand(60,80)}%)`
+      });
+    }
+  }
+  update(){
+    this.particles.forEach(p=>{
+      p.x+=p.vx;p.y+=p.vy;
+      p.vx*=0.93;p.vy*=0.93;p.vy+=0.05;
+      p.life-=0.025;
+    });
+    this.particles=this.particles.filter(p=>p.life>0);
+  }
+  dead(){return this.particles.length===0}
+  draw(){
+    this.particles.forEach(p=>{
+      ctx.globalAlpha=p.life*0.9;
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);
+      ctx.fillStyle=p.color;
+      ctx.fill();
+    });
+  }
+}
+
+class Meteor{
+  constructor(){this.reset()}
+  reset(){
+    this.x=rand(W*0.2,W);
+    this.y=rand(-20,H*0.4);
+    this.vx=rand(-3,-1);
+    this.vy=rand(0.5,1.5);
+    this.len=rand(60,120);
+    this.life=1;
+    this.speed=rand(0.008,0.015);
+    this.hue=rand(200,320)|0;
+  }
+  update(){this.life-=this.speed;if(this.dead())this.reset()}
+  dead(){return this.life<0}
+  draw(){
+    const alpha=Math.min(this.life*3,1)*0.7;
+    ctx.globalAlpha=alpha;
+    const grad=ctx.createLinearGradient(this.x,this.y,this.x-this.vx*this.len,this.y-this.vy*this.len);
+    grad.addColorStop(0,`hsl(${this.hue},100%,80%)`);
+    grad.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.strokeStyle=grad;
+    ctx.lineWidth=1.5;
+    ctx.beginPath();
+    ctx.moveTo(this.x,this.y);
+    ctx.lineTo(this.x-this.vx*this.len,this.y-this.vy*this.len);
+    ctx.stroke();
+    ctx.globalAlpha=alpha;
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,2,0,Math.PI*2);
+    ctx.fillStyle=`hsl(${this.hue},100%,90%)`;
+    ctx.fill();
+    this.x+=this.vx;this.y+=this.vy;
+  }
+}
+
+for(let i=0;i<3;i++) meteors.push(new Meteor());
+
+function drawAurora(){
+  const layers=[
+    {hue:260,yoff:0.25,amp:0.18,spd:1,alpha:0.22},
+    {hue:290,yoff:0.55,amp:0.14,spd:1.4,alpha:0.18},
+    {hue:180,yoff:0.7,amp:0.1,spd:0.8,alpha:0.14},
+    {hue:320,yoff:0.35,amp:0.12,spd:1.7,alpha:0.12},
+  ];
+  layers.forEach(l=>{
+    const pts=60;
+    ctx.beginPath();
+    for(let i=0;i<=pts;i++){
+      const x=(i/pts)*W;
+      const wave=Math.sin(i*0.15+t*l.spd)*Math.sin(i*0.07+t*l.spd*0.6)*H*l.amp;
+      const y=H*l.yoff+wave;
+      i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+    }
+    ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
+    const g=ctx.createLinearGradient(0,H*l.yoff-H*l.amp,0,H*l.yoff+H*l.amp*2);
+    g.addColorStop(0,`hsla(${l.hue},100%,65%,0)`);
+    g.addColorStop(0.4,`hsla(${l.hue},100%,65%,${l.alpha})`);
+    g.addColorStop(1,`hsla(${l.hue},100%,40%,0)`);
+    ctx.fillStyle=g;
+    ctx.globalAlpha=1;
+    ctx.fill();
+  });
+}
+
+function drawMouseGlow(){
+  if(mx<0)return;
+  const r=ctx.createRadialGradient(mx,my,0,mx,my,120);
+  const hue=(t*60+180)%360;
+  r.addColorStop(0,`hsla(${hue},100%,70%,0.35)`);
+  r.addColorStop(0.4,`hsla(${hue+40},100%,60%,0.12)`);
+  r.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=r;
+  ctx.globalAlpha=1;
+  ctx.fillRect(0,0,W,H);
+
+  ctx.globalAlpha=0.9;
+  ctx.beginPath();
+  ctx.arc(mx,my,6,0,Math.PI*2);
+  const cg=ctx.createRadialGradient(mx,my,0,mx,my,6);
+  cg.addColorStop(0,'#fff');
+  cg.addColorStop(1,`hsl(${hue},100%,70%)`);
+  ctx.fillStyle=cg;
+  ctx.fill();
+
+  ctx.globalAlpha=0.3;
+  ctx.beginPath();
+  ctx.arc(mx,my,14,0,Math.PI*2);
+  ctx.strokeStyle=`hsl(${hue},100%,70%)`;
+  ctx.lineWidth=1;
+  ctx.stroke();
+}
+
+function drawTrail(){
+  for(let i=1;i<trail.length;i++){
+    const p=trail[i],pp=trail[i-1];
+    const alpha=p.life*0.6;
+    ctx.globalAlpha=alpha;
+    ctx.beginPath();
+    ctx.moveTo(pp.x,pp.y);
+    ctx.lineTo(p.x,p.y);
+    const hue=((t*80)+(i*4))%360;
+    ctx.strokeStyle=`hsl(${hue},100%,70%)`;
+    ctx.lineWidth=p.r*p.life*1.5;
+    ctx.lineCap='round';
+    ctx.stroke();
+  }
+}
+
+function drawStars(){
+  if(!drawStars._stars){
+    drawStars._stars=[];
+    for(let i=0;i<40;i++) drawStars._stars.push({x:rand(0,1),y:rand(0,1),r:rand(0.3,1.2),blink:rand(0,Math.PI*2)});
+  }
+  drawStars._stars.forEach(s=>{
+    const alpha=0.3+Math.sin(t*1.5+s.blink)*0.25;
+    ctx.globalAlpha=alpha;
+    ctx.beginPath();
+    ctx.arc(s.x*W,s.y*H,s.r,0,Math.PI*2);
+    ctx.fillStyle='#fff';
+    ctx.fill();
+  });
+}
+
+function loop(){
+  t+=0.012;
+  ctx.clearRect(0,0,W,H);
+
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  const h1=220+Math.sin(t*0.3)*20;
+  const h2=270+Math.cos(t*0.4)*20;
+  bg.addColorStop(0,`hsl(${h1},55%,10%)`);
+  bg.addColorStop(0.5,`hsl(${h2},60%,12%)`);
+  bg.addColorStop(1,`hsl(${h1+30},50%,8%)`);
+  ctx.globalAlpha=1;
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,W,H);
+
+  drawStars();
+  drawAurora();
+  drawMouseGlow();
+  drawTrail();
+  meteors.forEach(m=>{m.draw();m.update()});
+  bursts.forEach(b=>{b.draw();b.update()});
+  bursts=bursts.filter(b=>!b.dead());
+  trail.forEach(p=>p.update());
+  trail=trail.filter(p=>!p.dead());
+
+  if(mx>0 && (Math.abs(mx-pmx)>1||Math.abs(my-pmy)>1)){
+    trail.push(new TrailPoint(mx,my));
+    pmx=mx;pmy=my;
+  }
+
+  ctx.globalAlpha=1;
+  requestAnimationFrame(loop);
+}
+loop();
+
+wrap.addEventListener('mousemove',e=>{
+  const r=wrap.getBoundingClientRect();
+  mx=e.clientX-r.left;my=e.clientY-r.top;
+});
+wrap.addEventListener('mouseleave',()=>{mx=-999;my=-999});
+wrap.addEventListener('click',e=>{
+  const r=wrap.getBoundingClientRect();
+  bursts.push(new Burst(e.clientX-r.left,e.clientY-r.top));
+});
+window.addEventListener('resize',resize);
+</script>
