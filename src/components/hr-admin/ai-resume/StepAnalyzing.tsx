@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Sparkles } from "lucide-react";
+import BannerCanvas from "./BannerCanvas";
 
 const STATUS_MESSAGES = [
   "Parsing resume document…",
@@ -12,51 +14,34 @@ const STATUS_MESSAGES = [
   "Generating detailed report…",
 ];
 
-const TOTAL_DURATION = 60; // seconds
-const MESSAGE_INTERVAL = Math.floor(
-  (TOTAL_DURATION * 1000) / STATUS_MESSAGES.length
-); // ~8.5 seconds each
+const TOTAL_DURATION = 60;
+const MSG_INTERVAL = Math.floor((TOTAL_DURATION * 1000) / STATUS_MESSAGES.length);
 
-interface Props {
-  onComplete: () => void;
-}
+interface Props { onComplete: () => void; }
 
 export default function StepAnalyzing({ onComplete }: Props) {
   const [elapsed, setElapsed] = useState(0);
-  const [messageIndex, setMessageIndex] = useState(0);
+  const [msgIdx, setMsgIdx] = useState(0);
   const onCompleteRef = useRef(onComplete);
 
-  // Keep ref up to date
-  useEffect(() => {
-    onCompleteRef.current = onComplete;
-  }, [onComplete]);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
 
-  // Timer: tick every second
   useEffect(() => {
-    const interval = setInterval(() => {
+    const iv = setInterval(() => {
       setElapsed((prev) => {
         const next = prev + 1;
-        if (next >= TOTAL_DURATION) {
-          clearInterval(interval);
-          onCompleteRef.current();
-          return TOTAL_DURATION;
-        }
+        if (next >= TOTAL_DURATION) { clearInterval(iv); onCompleteRef.current(); return TOTAL_DURATION; }
         return next;
       });
     }, 1000);
-
-    return () => clearInterval(interval);
+    return () => clearInterval(iv);
   }, []);
 
-  // Rotate status messages
   useEffect(() => {
-    const interval = setInterval(() => {
-      setMessageIndex((prev) =>
-        prev < STATUS_MESSAGES.length - 1 ? prev + 1 : prev
-      );
-    }, MESSAGE_INTERVAL);
-
-    return () => clearInterval(interval);
+    const iv = setInterval(() => {
+      setMsgIdx((prev) => (prev < STATUS_MESSAGES.length - 1 ? prev + 1 : prev));
+    }, MSG_INTERVAL);
+    return () => clearInterval(iv);
   }, []);
 
   const progress = Math.min((elapsed / TOTAL_DURATION) * 100, 100);
@@ -65,81 +50,124 @@ export default function StepAnalyzing({ onComplete }: Props) {
   const timeDisplay = `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 
   return (
-    <div className="flex items-center justify-center min-h-[400px]">
-      <div className="bg-white rounded-2xl border border-gray-100 p-8 w-full max-w-md">
-        <div className="text-center space-y-6">
-          {/* Animated dots loader */}
-          <div className="flex justify-center gap-1.5">
-            {[0, 1, 2].map((i) => (
-              <span
-                key={i}
-                className="w-2 h-2 rounded-full bg-gray-300"
-                style={{
-                  animation: "pulse-dot 1.4s ease-in-out infinite",
-                  animationDelay: `${i * 0.2}s`,
-                }}
-              />
-            ))}
-          </div>
+    <div className="relative overflow-hidden flex items-center justify-center" style={{ minHeight: "calc(100vh - 56px)" }}>
+      {/* Reuse the same canvas animation as the banners */}
+      <BannerCanvas />
 
-          {/* Current status message */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-violet-500 animate-pulse" />
-              <p className="text-sm text-gray-500">
-                {STATUS_MESSAGES[messageIndex]}
-              </p>
-            </div>
-            <p className="text-xs text-gray-400">
-              Analyzing resume against job requirements
-            </p>
-          </div>
-
-          {/* Progress bar */}
-          <div className="space-y-2">
-            <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-gray-900 rounded-full transition-all duration-1000 ease-linear"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-400 tabular-nums">
-                {Math.round(progress)}%
-              </span>
-              <span className="text-xs text-gray-400 tabular-nums">
-                {timeDisplay}
-              </span>
-            </div>
-          </div>
-
-          {/* Step indicator dots */}
-          <div className="flex justify-center gap-1">
-            {STATUS_MESSAGES.map((_, i) => (
-              <span
-                key={i}
-                className={`w-1.5 h-1.5 rounded-full transition-colors duration-300 ${
-                  i <= messageIndex ? "bg-gray-400" : "bg-gray-200"
-                }`}
-              />
-            ))}
+      {/* Content */}
+      <div className="relative z-10 text-center px-8 max-w-sm w-full">
+        {/* Chip */}
+        <div className="flex justify-center mb-10">
+          <div
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md"
+            style={{ background: "rgba(255,255,255,0.06)", border: "0.5px solid rgba(255,255,255,0.12)" }}
+          >
+            <Sparkles className="w-3 h-3" style={{ color: "rgba(255,255,255,0.4)" }} />
+            <span className="text-[11px] font-medium tracking-widest uppercase" style={{ color: "rgba(255,255,255,0.45)" }}>
+              AI Resume Checker
+            </span>
           </div>
         </div>
 
-        {/* Keyframe animation for the loading dots */}
-        <style>{`
-          @keyframes pulse-dot {
-            0%, 80%, 100% {
-              opacity: 0.3;
-              transform: scale(0.8);
-            }
-            40% {
-              opacity: 1;
-              transform: scale(1);
-            }
-          }
-        `}</style>
+        {/* Pulsing rings */}
+        <div className="relative w-20 h-20 mx-auto mb-9">
+          <div
+            className="absolute inset-0 rounded-full"
+            style={{
+              border: "1px solid rgba(255,255,255,0.1)",
+              animation: "slowRingPing 2.6s cubic-bezier(0,0,0.2,1) infinite",
+            }}
+          />
+          <div
+            className="absolute inset-2.5 rounded-full"
+            style={{
+              border: "1px solid rgba(167,139,250,0.15)",
+              animation: "slowRingPing 2.6s cubic-bezier(0,0,0.2,1) infinite",
+              animationDelay: "0.65s",
+            }}
+          />
+          <div
+            className="absolute inset-5 rounded-full flex items-center justify-center"
+            style={{ background: "rgba(255,255,255,0.05)", border: "0.5px solid rgba(255,255,255,0.12)" }}
+          >
+            {/* Three dots */}
+            <div className="flex items-center gap-1">
+              {[0, 1, 2].map((i) => (
+                <span
+                  key={i}
+                  className="w-1.5 h-1.5 rounded-full"
+                  style={{
+                    background: "rgba(255,255,255,0.5)",
+                    animation: "dotBounce 1.4s ease-in-out infinite",
+                    animationDelay: `${i * 0.22}s`,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Headline */}
+        <h3 className="text-xl font-bold text-white mb-2 tracking-tight">Analyzing Resume</h3>
+
+        {/* Rotating status */}
+        <div className="h-5 flex items-center justify-center mb-9">
+          <p
+            key={msgIdx}
+            className="text-[13px]"
+            style={{ color: "rgba(255,255,255,0.35)", animation: "fadeSlideUp 0.35s ease-out" }}
+          >
+            {STATUS_MESSAGES[msgIdx]}
+          </p>
+        </div>
+
+        {/* Progress */}
+        <div className="w-72 mx-auto">
+          <div className="h-0.5 rounded-full overflow-hidden mb-2" style={{ background: "rgba(255,255,255,0.08)" }}>
+            <div
+              className="h-full rounded-full transition-all duration-1000 ease-linear"
+              style={{
+                width: `${progress}%`,
+                background: "linear-gradient(90deg, rgba(139,92,246,0.8) 0%, rgba(99,102,241,0.95) 100%)",
+              }}
+            />
+          </div>
+          <div className="flex items-center justify-between" style={{ color: "rgba(255,255,255,0.2)" }}>
+            <span className="text-[12px] tabular-nums">{Math.round(progress)}% complete</span>
+            <span className="text-[12px] tabular-nums">{timeDisplay}</span>
+          </div>
+        </div>
+
+        {/* Step progress dots */}
+        <div className="flex justify-center gap-1.5 mt-7">
+          {STATUS_MESSAGES.map((_, i) => (
+            <span
+              key={i}
+              className="rounded-full transition-all duration-500"
+              style={{
+                width: i <= msgIdx ? "16px" : "6px",
+                height: "6px",
+                background: i <= msgIdx ? "rgba(167,139,250,0.55)" : "rgba(255,255,255,0.1)",
+              }}
+            />
+          ))}
+        </div>
       </div>
+
+      <style>{`
+        @keyframes slowRingPing {
+          0% { transform: scale(1); opacity: 0.6; }
+          70%, 100% { transform: scale(1.6); opacity: 0; }
+        }
+        @keyframes dotBounce {
+          0%, 80%, 100% { opacity: 0.25; transform: scale(0.75); }
+          40% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes fadeSlideUp {
+          from { opacity: 0; transform: translateY(5px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
     </div>
   );
 }

@@ -13,6 +13,7 @@ export default async function NewJoineePage() {
   const session = await auth();
   if (!session) redirect("/login");
   if (session.user.role === "SUPER_ADMIN") redirect("/super-admin");
+  if (session.user.role === "USER") redirect("/dashboard");
 
   const ds = await getDataSource();
   const userRepo = ds.getRepository(User);
