@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Download, RefreshCw, User, Mail, Phone, GraduationCap, Briefcase, Check, X, Sparkles } from "lucide-react";
+import { Download, RefreshCw, User, Mail, Phone, GraduationCap, Briefcase, Check, X, Sparkles, Send, CheckCircle2 } from "lucide-react";
 import BannerCanvas from "./BannerCanvas";
 
 interface AnalysisReport {

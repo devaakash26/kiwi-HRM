@@ -78,7 +78,9 @@ export default function StepJDSetup({ data, onChange, onNext }: Props) {
   const skillInputRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const canContinue = data.role.trim().length > 0 && data.skills.length >= 2;
+  const canContinue = mode === "upload"
+    ? !!data.jdFileUrl
+    : data.role.trim().length > 0 && data.skills.length >= 2;
 
   const fetchSuggestions = useCallback(async (role: string) => {
     if (!role.trim()) { setSuggestedSkills([]); return; }
@@ -133,6 +135,7 @@ export default function StepJDSetup({ data, onChange, onNext }: Props) {
   };
 
   const hintText = (() => {
+    if (mode === "upload") return data.jdFileUrl ? "JD document ready — click Continue" : "Upload your JD document to continue";
     if (canContinue) return "All set — ready to continue";
     if (!data.role.trim() && data.skills.length < 2) return "Add a job role and at least 2 skills to continue";
     if (!data.role.trim()) return "Add a job role to continue";
@@ -164,7 +167,7 @@ export default function StepJDSetup({ data, onChange, onNext }: Props) {
 
             <p className="text-[13px] leading-relaxed max-w-sm" style={{ color: "rgba(255,255,255,0.35)" }}>
               {mode === "upload"
-                ? "Attach your JD file and add the role details below. AI reads both to generate a precise match report."
+                ? "Upload your JD file — no extra setup needed. The AI reads it alongside the resume to generate a precise match report."
                 : "Define the role and key skills. AI scores each resume and surfaces best-fit candidates with a detailed breakdown."}
             </p>
 
@@ -206,12 +209,9 @@ export default function StepJDSetup({ data, onChange, onNext }: Props) {
       {/* ── FORM ──────────────────────────────────────────── */}
       <div className="bg-white px-10 py-8">
 
-        {/* JD File Upload zone */}
+        {/* Upload mode: only the JD upload zone, nothing else */}
         {mode === "upload" && (
-          <div className="mb-6">
-            <label className="block text-[11px] font-medium uppercase tracking-wider mb-1.5" style={{ color: "#9ca3af", letterSpacing: "1.2px" }}>
-              JD File <em className="normal-case not-italic text-[10px] tracking-normal" style={{ color: "#c4c9d4" }}>— optional</em>
-            </label>
+          <div>
             {data.jdFileUrl && data.jdFileName ? (
               <div className="flex items-center gap-3 border border-gray-200 rounded-xl px-4 py-3 bg-gray-50">
                 <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style={{ background: "#f3f0ff" }}>
@@ -236,7 +236,7 @@ export default function StepJDSetup({ data, onChange, onNext }: Props) {
                 onDragOver={(e) => { e.preventDefault(); setJdDragOver(true); }}
                 onDragLeave={() => setJdDragOver(false)}
                 onClick={() => fileInputRef.current?.click()}
-                className="cursor-pointer border border-dashed rounded-[10px] px-5 py-7 flex flex-col items-center justify-center gap-2 transition-all"
+                className="cursor-pointer border border-dashed rounded-[10px] px-5 py-12 flex flex-col items-center justify-center gap-2 transition-all"
                 style={{
                   borderColor: jdDragOver ? "#a78bfa" : "#e0e3e9",
                   background: jdDragOver ? "#faf8ff" : "#fafafa",
@@ -249,21 +249,21 @@ export default function StepJDSetup({ data, onChange, onNext }: Props) {
                   </div>
                 ) : (
                   <>
-                    <div className="w-10 h-10 rounded-[9px] flex items-center justify-center" style={{ background: "#f3f0ff" }}>
+                    <div className="w-11 h-11 rounded-[10px] flex items-center justify-center" style={{ background: "#f3f0ff" }}>
                       <FileText className="w-5 h-5" style={{ color: "#7c5cf6" }} />
                     </div>
-                    <p className="text-[13px] font-medium text-gray-700">Drop your JD file here</p>
-                    <p className="text-xs text-gray-400">PDF, DOCX or TXT — up to 10 MB</p>
+                    <p className="text-[13px] font-medium text-gray-700 mt-1">Drop your JD file here</p>
+                    <p className="text-xs text-gray-400">PDF — up to 10 MB</p>
                   </>
                 )}
               </div>
             )}
-            <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx,.txt" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f); }} className="hidden" />
+            <input ref={fileInputRef} type="file" accept=".pdf" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f); }} className="hidden" />
           </div>
         )}
 
-        {/* Two-column form grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-9 gap-y-5">
+        {/* Manual mode: two-column form grid */}
+        {mode === "manual" && <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-9 gap-y-5">
 
           {/* Job Role */}
           <div className="flex flex-col gap-1.5">
@@ -391,7 +391,7 @@ export default function StepJDSetup({ data, onChange, onNext }: Props) {
             />
           </div>
 
-        </div>
+        </div>}
 
         {/* Footer */}
         <div className="flex items-center justify-between pt-4 mt-4 border-t border-gray-100">

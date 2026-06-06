@@ -9,8 +9,18 @@ import { Home, User, UserPlus, Sparkles, LogOut } from "lucide-react";
 const NAV = [
   { href: "/dashboard", icon: Home, label: "Home", adminOnly: false },
   { href: "/dashboard/me", icon: User, label: "Me", adminOnly: false },
-  { href: "/dashboard/new-joinee", icon: UserPlus, label: "Joinee", adminOnly: true },
-  { href: "/dashboard/ai-resume", icon: Sparkles, label: "AI Check", adminOnly: true },
+  {
+    href: "/dashboard/new-joinee",
+    icon: UserPlus,
+    label: "Joinee",
+    adminOnly: true,
+  },
+  {
+    href: "/dashboard/ai-resume",
+    icon: Sparkles,
+    label: "AI Check",
+    adminOnly: true,
+  },
 ];
 
 export default function HRSidebar() {
@@ -20,7 +30,12 @@ export default function HRSidebar() {
 
   const visibleNav = NAV.filter((item) => !item.adminOnly || isAdmin);
 
-  const navItem = (href: string, Icon: React.ElementType, label: string, active?: boolean) => (
+  const navItem = (
+    href: string,
+    Icon: React.ElementType,
+    label: string,
+    active?: boolean,
+  ) => (
     <Link
       key={href}
       href={href}
@@ -41,7 +56,9 @@ export default function HRSidebar() {
       {/* Desktop sidebar */}
       <aside className="hidden md:flex w-17.5 bg-[#1a1a2e] flex-col items-center py-4 gap-1 shrink-0 h-full">
         {visibleNav.map(({ href, icon: Icon, label }) => {
-          const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+          const active =
+            pathname === href ||
+            (href !== "/dashboard" && pathname.startsWith(href));
           return navItem(href, Icon, label, active);
         })}
         <div className="flex-1" />
@@ -58,7 +75,9 @@ export default function HRSidebar() {
       {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#1a1a2e] border-t border-white/10 flex items-center justify-around px-2 py-1 safe-area-inset-bottom">
         {visibleNav.slice(0, 5).map(({ href, icon: Icon, label }) => {
-          const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href));
+          const active =
+            pathname === href ||
+            (href !== "/dashboard" && pathname.startsWith(href));
           return (
             <Link
               key={href}

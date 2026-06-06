@@ -47,6 +47,7 @@ export default function AIResumeChecker() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         resumeUrl,
+        jdFileUrl: jdData.jdFileUrl ?? null,
         jd: { role: jdData.role, skills: jdData.skills, bio: jdData.bio, description: jdData.description },
       }),
     })
