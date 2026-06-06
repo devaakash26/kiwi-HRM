@@ -95,12 +95,13 @@ export default function AIResumeChecker() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        role: jdData.role,
-        skills: jdData.skills,
-        bio: jdData.bio,
-        description: jdData.description,
-        jdFileUrl: jdData.jdFileUrl,
         resumeUrl,
+        jd: {
+          role: jdData.role,
+          skills: jdData.skills,
+          bio: jdData.bio,
+          description: jdData.description,
+        },
       }),
     })
       .then(async (res) => {

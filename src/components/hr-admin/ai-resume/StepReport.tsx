@@ -122,7 +122,7 @@ export default function StepReport({ report, jd, onReset }: Props) {
 
     try {
       const html2canvas = (await import("html2canvas-pro")).default;
-      const jsPDF = (await import("jspdf")).default;
+      const { jsPDF } = await import("jspdf");
 
       const canvas = await html2canvas(element, { scale: 2, useCORS: true });
       const imgData = canvas.toDataURL("image/png");
