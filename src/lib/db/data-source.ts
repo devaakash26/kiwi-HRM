@@ -3,6 +3,7 @@ import { DataSource } from "typeorm";
 import { User } from "./entities/User";
 import { Company } from "./entities/Company";
 import { Post } from "./entities/Post";
+import { AiResumeEvaluation } from "./entities/AiResumeEvaluation";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -18,21 +19,27 @@ function createDataSource(): DataSource {
     username: process.env.DB_USER!,
     password: process.env.DB_PASSWORD!,
     ssl: { rejectUnauthorized: false },
-    entities: [User, Company, Post],
+    entities: [User, Company, Post, AiResumeEvaluation],
     synchronize: process.env.NODE_ENV === "development",
     logging: false,
-    extra: { max: 2 },
+    extra: {
+      max: 2,
+      idleTimeoutMillis: 30000,
+      connectionTimeoutMillis: 10000,
+    },
   });
 }
 
 export async function getDataSource(): Promise<DataSource> {
   if (global.__typeormDataSource?.isInitialized) {
-    // Guard against Turbopack HMR: entity class objects change on hot-reload.
-    // If the current User class is no longer registered, destroy and reinit.
     try {
+      // Guard against HMR: entity metadata changes on hot-reload
       global.__typeormDataSource.getMetadata(User);
       global.__typeormDataSource.getMetadata(Company);
       global.__typeormDataSource.getMetadata(Post);
+      global.__typeormDataSource.getMetadata(AiResumeEvaluation);
+      // Guard against terminated idle connections: verify the connection is alive
+      await global.__typeormDataSource.query("SELECT 1");
       return global.__typeormDataSource;
     } catch {
       await global.__typeormDataSource.destroy().catch(() => {});

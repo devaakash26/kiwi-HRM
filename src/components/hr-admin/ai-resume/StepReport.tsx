@@ -60,8 +60,25 @@ function ScoreGauge({ score }: { score: number }) {
 export default function StepReport({ report, jd, onReset }: Props) {
   const reportRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
   const meta = getScoreMeta(report.trustScore);
   const matchedCount = report.skillsMatch.filter((s) => s.matched).length;
+
+  const sendToEmail = async () => {
+    setSending(true);
+    try {
+      const res = await fetch("/api/hr/ai-resume/send-report", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ report, jdRole: jd.role }),
+      });
+      if (res.ok) {
+        setEmailSent(true);
+        setTimeout(() => setEmailSent(false), 4000);
+      }
+    } catch { /* silent */ } finally { setSending(false); }
+  };
 
   const downloadPDF = async () => {
     const el = reportRef.current;
@@ -279,7 +296,7 @@ export default function StepReport({ report, jd, onReset }: Props) {
       </div>
 
       {/* ── ACTIONS ──────────────────────────────────────── */}
-      <div className="flex items-center justify-end gap-3 pb-2">
+      <div className="flex items-center justify-between gap-3 pb-2">
         <button
           type="button"
           onClick={onReset}
@@ -287,16 +304,39 @@ export default function StepReport({ report, jd, onReset }: Props) {
         >
           <RefreshCw className="w-4 h-4" /> Analyze Another
         </button>
-        <button
-          type="button"
-          onClick={downloadPDF}
-          disabled={downloading}
-          className="cursor-pointer inline-flex items-center gap-2 text-[13px] font-semibold text-white px-5 py-2.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          style={{ background: "#111" }}
-        >
-          <Download className="w-4 h-4" />
-          {downloading ? "Generating PDF…" : "Download PDF"}
-        </button>
+
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={sendToEmail}
+            disabled={sending || emailSent}
+            className="cursor-pointer inline-flex items-center gap-2 text-[13px] font-medium px-5 py-2.5 rounded-lg border transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            style={
+              emailSent
+                ? { borderColor: "#bbf7d0", background: "#f0fdf4", color: "#166534" }
+                : { borderColor: "#e5e7eb", background: "#fff", color: "#374151" }
+            }
+          >
+            {emailSent ? (
+              <><CheckCircle2 className="w-4 h-4" /> Email sent</>
+            ) : sending ? (
+              <><Send className="w-4 h-4 animate-pulse" /> Sending…</>
+            ) : (
+              <><Send className="w-4 h-4" /> Re-send Email</>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={downloadPDF}
+            disabled={downloading}
+            className="cursor-pointer inline-flex items-center gap-2 text-[13px] font-semibold text-white px-5 py-2.5 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            style={{ background: "#111" }}
+          >
+            <Download className="w-4 h-4" />
+            {downloading ? "Generating…" : "Download PDF"}
+          </button>
+        </div>
       </div>
     </div>
   );
