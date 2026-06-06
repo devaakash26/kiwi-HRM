@@ -5,7 +5,7 @@ import { User } from "@/lib/db/entities/User";
 import { Company } from "@/lib/db/entities/Company";
 import HRTopBar from "@/components/hr-admin/HRTopBar";
 import HRSidebar from "@/components/hr-admin/HRSidebar";
-import { Sparkles } from "lucide-react";
+import AIResumeChecker from "@/components/hr-admin/ai-resume/AIResumeChecker";
 
 export const metadata = { title: "AI Resume Checker — Kiwi HR" };
 
@@ -34,16 +34,8 @@ export default async function AIResumePage() {
       />
       <div className="flex flex-1 overflow-hidden">
         <HRSidebar />
-        <div className="flex-1 overflow-auto pb-20 md:pb-0 flex items-center justify-center p-8">
-          <div className="text-center max-w-sm">
-            <div className="w-16 h-16 rounded-2xl bg-linear-to-br from-violet-500 to-indigo-600 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-violet-200">
-              <Sparkles className="w-8 h-8 text-white" />
-            </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">AI Resume Checker</h2>
-            <p className="text-sm text-gray-500 leading-relaxed">
-              Upload candidate resumes and let AI score, rank, and summarise them for your open positions. Coming soon!
-            </p>
-          </div>
+        <div className="flex-1 overflow-auto pb-20 md:pb-0">
+          <AIResumeChecker />
         </div>
       </div>
     </div>
