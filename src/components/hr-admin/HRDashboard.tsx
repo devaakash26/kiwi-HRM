@@ -80,6 +80,15 @@ interface BirthdayUser {
   isToday: boolean;
 }
 
+interface Joinee {
+  id: string;
+  name: string | null;
+  image: string | null;
+  designation: string | null;
+  department: string | null;
+  createdAt: string;
+}
+
 interface Props {
   user: {
     name: string | null;
@@ -399,13 +408,13 @@ function SocialFeed({ user }: { user: Props["user"] }) {
 // ── Birthday Panel ─────────────────────────────────────
 function BirthdayPanel() {
   const [users, setUsers] = useState<BirthdayUser[]>([]);
+  const [joinees, setJoinees] = useState<Joinee[]>([]);
   const [tab, setTab] = useState<"birthdays" | "anniversaries" | "joiners">("birthdays");
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
-    fetch("/api/hr/birthdays")
-      .then((r) => r.json())
-      .then(setUsers);
+    fetch("/api/hr/birthdays").then((r) => r.json()).then(setUsers);
+    fetch("/api/hr/recent-joinees").then((r) => r.json()).then(setJoinees);
   }, []);
 
   const todayBirthdays = users.filter((u) => u.isToday);
@@ -434,7 +443,7 @@ function BirthdayPanel() {
           onClick={() => setTab("joiners")}
           className={`flex items-center gap-1.5 px-4 py-3 border-b-2 transition-colors ${tab === "joiners" ? "border-violet-600 text-violet-700" : "border-transparent text-gray-400 hover:text-gray-600"}`}
         >
-          <UserPlus className="w-3.5 h-3.5" /> 0 New Joinees
+          <UserPlus className="w-3.5 h-3.5" /> {joinees.length} New Joinees
         </button>
       </div>
 
@@ -505,11 +514,37 @@ function BirthdayPanel() {
             )}
           </>
         )}
-        {(tab === "anniversaries" || tab === "joiners") && (
+        {tab === "anniversaries" && (
           <div className="text-center py-8">
             <Star className="w-8 h-8 text-gray-200 mx-auto mb-2" />
-            <p className="text-xs text-gray-400">Nothing to show yet.</p>
+            <p className="text-xs text-gray-400">No work anniversaries this month.</p>
           </div>
+        )}
+        {tab === "joiners" && (
+          joinees.length === 0 ? (
+            <div className="text-center py-8">
+              <UserPlus className="w-8 h-8 text-gray-200 mx-auto mb-2" />
+              <p className="text-xs text-gray-400">No new joinees in the last 30 days.</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {joinees.map((j) => (
+                <div key={j.id} className="flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 transition-colors">
+                  <Avatar image={j.image} name={j.name} size="9" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-gray-800 truncate">{j.name ?? "—"}</p>
+                    <p className="text-[11px] text-gray-400 truncate">{j.designation ?? j.department ?? "Employee"}</p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-violet-50 text-violet-600">New</span>
+                    <p className="text-[10px] text-gray-400 mt-0.5">
+                      {new Date(j.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
         )}
       </div>
     </div>

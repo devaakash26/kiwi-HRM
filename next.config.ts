@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
     "reflect-metadata",
     "bcryptjs",
     "nodemailer",
+    "cloudinary",
   ],
   devIndicators: false,
 };

@@ -5,9 +5,10 @@ import { useEffect, useRef } from "react";
 interface Props {
   name: string;
   designation: string;
+  hideText?: boolean;
 }
 
-export default function WelcomeBanner({ name, designation }: Props) {
+export default function WelcomeBanner({ name, designation, hideText = false }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animRef = useRef<number>(0);
@@ -158,29 +159,31 @@ export default function WelcomeBanner({ name, designation }: Props) {
       style={{ height: 200 }}
     >
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
-      <div className="absolute inset-0 flex items-center px-11 pointer-events-none z-10">
-        <div style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif" }}>
-          <div
-            className="text-3xl font-extrabold text-white leading-none"
-            style={{
-              letterSpacing: "-1px",
-              textShadow: "0 0 40px rgba(160,100,255,0.8), 0 2px 30px rgba(0,0,0,0.5)",
-            }}
-          >
-            Welcome, {name}!
-          </div>
-          <div
-            className="text-[13px] mt-1.5"
-            style={{
-              color: "rgba(255,255,255,0.55)",
-              letterSpacing: "1.5px",
-              textTransform: "uppercase",
-            }}
-          >
-            {designation}&nbsp;·&nbsp;{dateStr}
+      {!hideText && (
+        <div className="absolute inset-0 flex items-center px-11 pointer-events-none z-10">
+          <div style={{ fontFamily: "var(--font-syne), 'Syne', sans-serif" }}>
+            <div
+              className="text-3xl font-extrabold text-white leading-none"
+              style={{
+                letterSpacing: "-1px",
+                textShadow: "0 0 40px rgba(160,100,255,0.8), 0 2px 30px rgba(0,0,0,0.5)",
+              }}
+            >
+              Welcome, {name}!
+            </div>
+            <div
+              className="text-[13px] mt-1.5"
+              style={{
+                color: "rgba(255,255,255,0.55)",
+                letterSpacing: "1.5px",
+                textTransform: "uppercase",
+              }}
+            >
+              {designation}&nbsp;·&nbsp;{dateStr}
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

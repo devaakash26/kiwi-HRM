@@ -17,20 +17,19 @@ export default async function DashboardPage() {
   const userRepo = ds.getRepository(User);
   const dbUser = await userRepo.findOne({ where: { id: session.user.id } });
 
-  // Check onboarding status
-  const showOnboarding =
-    !!dbUser && !dbUser.onboardingCompleted && session.user.role === "ADMIN";
-  const onboardingUser =
-    showOnboarding && dbUser
-      ? {
-          id: dbUser.id,
-          name: dbUser.name,
-          email: dbUser.email,
-          phone: dbUser.phone,
-          designation: dbUser.designation,
-          department: dbUser.department,
-        }
-      : null;
+  // Show onboarding for any role that hasn't completed it
+  const showOnboarding = !!dbUser && !dbUser.onboardingCompleted;
+  const onboardingUser = showOnboarding && dbUser
+    ? {
+        id: dbUser.id,
+        name: dbUser.name,
+        email: dbUser.email,
+        phone: dbUser.phone,
+        designation: dbUser.designation,
+        department: dbUser.department,
+        role: dbUser.role,
+      }
+    : null;
 
   // Fetch company name
   let companyName = "Kiwi HR";

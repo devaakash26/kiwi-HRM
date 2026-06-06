@@ -24,6 +24,7 @@ interface Props {
     phone: string | null;
     designation: string | null;
     department: string | null;
+    role?: string;
   };
 }
 
@@ -165,6 +166,7 @@ function fireFlowers() {
 }
 
 export default function OnboardingModal({ user }: Props) {
+  const isEmployee = user.role === "USER";
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [step, setStep] = useState(1);
@@ -215,7 +217,7 @@ export default function OnboardingModal({ user }: Props) {
 
   const validateStep2 = () => {
     const e: Partial<Record<keyof FormData, string>> = {};
-    if (!form.designation.trim()) e.designation = "Designation is required";
+    if (!isEmployee && !form.designation.trim()) e.designation = "Designation is required";
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -309,7 +311,7 @@ export default function OnboardingModal({ user }: Props) {
               Welcome aboard, {firstName}! 🎉
             </h2>
             <p className="text-gray-500 text-sm max-w-xs">
-              Your profile is all set. You&apos;re ready to manage your team.
+              Your profile is all set. You&apos;re ready to get started!
             </p>
             <div className="mt-6 flex items-center gap-1.5 text-xs text-gray-400">
               <Loader2 className="w-3.5 h-3.5 animate-spin" /> Taking you to
@@ -484,16 +486,23 @@ export default function OnboardingModal({ user }: Props) {
               {/* ── Step 2: Work ── */}
               {step === 2 && (
                 <div className="space-y-4">
+                  {isEmployee && (
+                    <div className="flex items-start gap-2 bg-violet-50 border border-violet-100 rounded-xl px-3.5 py-3">
+                      <span className="text-violet-500 mt-0.5">ℹ️</span>
+                      <p className="text-xs text-violet-700">Your role and department were set by your HR team. You can update them later from your profile.</p>
+                    </div>
+                  )}
                   <div>
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
                       Job Title / Designation{" "}
-                      <span className="text-red-400">*</span>
+                      {!isEmployee && <span className="text-red-400">*</span>}
                     </label>
                     <input
                       value={form.designation}
                       onChange={(e) => set("designation", e.target.value)}
                       placeholder="HR Manager"
-                      className={`w-full h-10 px-3.5 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent ${errors.designation ? "border-red-300 bg-red-50" : "border-gray-200"}`}
+                      readOnly={isEmployee}
+                      className={`w-full h-10 px-3.5 rounded-xl border text-sm focus:outline-none transition-shadow ${isEmployee ? "bg-gray-50 text-gray-500 cursor-default border-gray-100" : `focus:ring-2 focus:ring-violet-500 focus:border-transparent ${errors.designation ? "border-red-300 bg-red-50" : "border-gray-200"}`}`}
                     />
                     {errors.designation && (
                       <p className="text-xs text-red-500 mt-1">
@@ -505,22 +514,28 @@ export default function OnboardingModal({ user }: Props) {
                     <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
                       Department
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
-                      {DEPARTMENTS.map((d) => (
-                        <button
-                          key={d}
-                          type="button"
-                          onClick={() => set("department", d)}
-                          className={`px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left ${
-                            form.department === d
-                              ? "border-violet-500 bg-violet-50 text-violet-700"
-                              : "border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
-                          }`}
-                        >
-                          {d}
-                        </button>
-                      ))}
-                    </div>
+                    {isEmployee ? (
+                      <div className="h-10 px-3.5 rounded-xl border border-gray-100 bg-gray-50 flex items-center text-sm text-gray-500">
+                        {form.department || "Not assigned"}
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2">
+                        {DEPARTMENTS.map((d) => (
+                          <button
+                            key={d}
+                            type="button"
+                            onClick={() => set("department", d)}
+                            className={`px-3 py-2 rounded-xl text-xs font-medium border transition-all text-left ${
+                              form.department === d
+                                ? "border-violet-500 bg-violet-50 text-violet-700"
+                                : "border-gray-200 text-gray-600 hover:border-gray-300 hover:bg-gray-50"
+                            }`}
+                          >
+                            {d}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

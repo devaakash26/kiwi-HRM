@@ -7,6 +7,7 @@ import {
   Clock, CheckCircle, Shield, ChevronRight, Copy, Check,
   TrendingUp, Cake,
 } from "lucide-react";
+import WelcomeBanner from "./WelcomeBanner";
 
 interface Profile {
   id: string;
@@ -263,103 +264,55 @@ export default function MeProfile({ profile: initial }: { profile: Profile }) {
   return (
     <div className="min-h-full bg-gray-50">
 
-      {/* ── Cover + Avatar ─────────────────────────────────────────── */}
-      <div className="relative">
-        {/* Cover banner */}
-        <div
-          className="h-44 w-full relative overflow-hidden"
-          style={{
-            background: "linear-gradient(135deg, #1a1a2e 0%, #16213e 40%, #0f3460 70%, #533483 100%)",
-          }}
-        >
-          {/* Subtle grid pattern overlay */}
-          <div className="absolute inset-0 opacity-10"
-            style={{ backgroundImage: "radial-gradient(circle at 2px 2px, white 1px, transparent 0)", backgroundSize: "28px 28px" }}
-          />
-          {/* Glow orbs */}
-          <div className="absolute top-4 right-20 w-40 h-40 rounded-full bg-violet-500/20 blur-3xl" />
-          <div className="absolute bottom-0 left-1/3 w-60 h-32 rounded-full bg-indigo-500/15 blur-2xl" />
+      {/* ── Cover banner (same as dashboard) ──────────────────────── */}
+      <WelcomeBanner
+        name={profile.name?.split(" ")[0] ?? "there"}
+        designation={profile.designation ?? "HR Administrator"}
+        hideText
+      />
+
+      {/* ── Avatar row — overlaps banner bottom ────────────────────── */}
+      <div className="bg-gray-50 px-6 md:px-10">
+        {/* Avatar pulled up into banner */}
+        <div className="flex items-end justify-between -mt-14 relative z-10">
+          <div className="w-28 h-28 rounded-full ring-4 ring-white shadow-xl shrink-0 overflow-hidden">
+            <AvatarRing
+              image={profile.image}
+              name={profile.name}
+              email={profile.email}
+              size={28}
+              editable
+              onUpload={(url) => setProfile((p) => ({ ...p, image: url }))}
+            />
+          </div>
         </div>
 
-        {/* Avatar + identity row */}
-        <div className="px-6 md:px-10 pb-0">
-          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-14 relative z-10">
-            {/* Avatar with ring */}
-            <div className="w-28 h-28 rounded-2xl ring-4 ring-white shadow-xl bg-white shrink-0 overflow-hidden">
-              <AvatarRing
-                image={profile.image}
-                name={profile.name}
-                email={profile.email}
-                size={28}
-                editable
-                onUpload={(url) => setProfile((p) => ({ ...p, image: url }))}
-              />
-            </div>
-
-            {/* Name + meta */}
-            <div className="flex-1 pb-4">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                <div>
-                  <h1 className="text-2xl font-bold text-gray-900 leading-tight">
-                    {profile.name ?? "—"}
-                  </h1>
-                  <p className="text-sm text-gray-500 mt-0.5">
-                    {profile.designation ?? "HR Administrator"}
-                    {profile.department && <span className="text-gray-300 mx-1.5">·</span>}
-                    {profile.department && <span className="text-violet-600 font-medium">{profile.department}</span>}
-                  </p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusColor(profile.status)}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${profile.status === "ACTIVE" ? "bg-emerald-500" : "bg-amber-400"}`} />
-                      {profile.status}
-                    </span>
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700">
-                      {roleLabel(profile.role)}
-                    </span>
-                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600">
-                      {empCode}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Edit button */}
-                <div className="flex items-center gap-2 shrink-0">
-                  {editing ? (
-                    <>
-                      <button
-                        onClick={cancelEdit}
-                        className="flex items-center gap-1.5 h-9 px-4 rounded-xl border border-gray-200 text-sm font-semibold text-gray-600 hover:bg-gray-50 transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5" /> Cancel
-                      </button>
-                      <button
-                        onClick={saveEdit}
-                        disabled={saving}
-                        className="flex items-center gap-1.5 h-9 px-4 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-sm font-semibold text-white transition-colors"
-                      >
-                        {saving ? <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                        Save
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={startEdit}
-                      className="flex items-center gap-1.5 h-9 px-4 rounded-xl border border-gray-200 bg-white text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors shadow-sm"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" /> Edit Profile
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+        {/* Name + meta — fully below banner, always visible */}
+        <div className="pt-3 pb-4">
+          <h1 className="text-2xl font-bold text-gray-900 leading-tight">
+            {profile.name ?? "—"}
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">
+            {profile.designation ?? "HR Administrator"}
+            {profile.department && (
+              <>
+                <span className="text-gray-300 mx-2">·</span>
+                <span className="text-violet-600 font-semibold">{profile.department}</span>
+              </>
+            )}
+          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-2.5">
+            <span className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full ${statusColor(profile.status)}`}>
+              <span className={`w-1.5 h-1.5 rounded-full ${profile.status === "ACTIVE" ? "bg-emerald-500" : "bg-amber-400"}`} />
+              {profile.status}
+            </span>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-violet-100 text-violet-700">
+              {roleLabel(profile.role)}
+            </span>
+            <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 font-mono">
+              {empCode}
+            </span>
           </div>
-
-          {/* Save error */}
-          {saveError && (
-            <p className="text-xs text-rose-600 bg-rose-50 px-4 py-2.5 rounded-xl border border-rose-200 mb-3">
-              {saveError}
-            </p>
-          )}
         </div>
       </div>
 
