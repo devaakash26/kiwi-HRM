@@ -103,8 +103,8 @@ export default function SignupForm() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="email">Work email</Label>
-            <Input id="email" name="email" type="email" placeholder="you@company.com" required autoComplete="email" />
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" name="email" type="email" placeholder="you@example.com" required autoComplete="email" />
           </div>
 
           <div className="space-y-1.5">

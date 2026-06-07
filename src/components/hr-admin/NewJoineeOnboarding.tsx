@@ -465,14 +465,14 @@ export default function NewJoineeOnboarding() {
                     </div>
                     <div className="sm:col-span-2">
                       <Field
-                        label="Work Email"
+                        label="Email"
                         required
                         hint="Login credentials will be sent to this address."
                       >
                         <Input
                           value={form.email}
                           onChange={set("email")}
-                          placeholder="priya@company.com"
+                          placeholder="priya@example.com"
                           type="email"
                           icon={Mail}
                         />

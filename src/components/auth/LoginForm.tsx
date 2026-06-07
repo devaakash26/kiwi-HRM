@@ -71,12 +71,12 @@ export default function LoginForm() {
           )}
 
           <div className="space-y-1.5">
-            <Label htmlFor="email">Work email</Label>
+            <Label htmlFor="email">Email</Label>
             <Input
               id="email"
               name="email"
               type="email"
-              placeholder="you@company.com"
+              placeholder="you@example.com"
               required
               autoComplete="email"
             />
