@@ -12,7 +12,6 @@ import {
   BarChart3,
   LogOut,
   ChevronRight,
-  Settings,
 } from "lucide-react";
 
 const NAV = [
@@ -27,7 +26,6 @@ const NAV = [
   { href: "/super-admin/companies", label: "Companies", icon: Building2 },
   { href: "/super-admin/users", label: "Users", icon: Users },
   { href: "/super-admin/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/super-admin/settings", label: "Settings", icon: Settings },
 ];
 
 interface Props {
