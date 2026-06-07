@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
       candidateName: report.candidateName,
       score: report.trustScore,
       verdict: report.verdict,
-      portalUrl: `${process.env.NEXTAUTH_URL ?? "http://localhost:4000"}/dashboard/ai-resume`,
+      portalUrl: `${process.env.AUTH_URL ?? "http://localhost:4000"}/dashboard/ai-resume`,
     });
 
     return NextResponse.json({ success: true });

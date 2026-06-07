@@ -45,15 +45,17 @@ const JSON_SCHEMA = `{"trustScore":<0-100>,"verdict":"<Strong Match|Moderate Mat
 
 const INSTRUCTIONS = `Instructions:
 1. Extract candidate name, email, phone from the resume (use null if missing).
-2. Write a 2-3 sentence summary of the candidate's profile.
-3. List 5-8 specific strengths that match the JD — cite actual resume content, no generic filler.
-4. List 3-6 specific weaknesses or gaps relative to the JD requirements. Be honest.
-5. For each required skill, set "matched" true/false with a brief "note" explaining why.
-6. Summarize work experience in a paragraph.
-7. Summarize education in a paragraph.
+2. Write a 2-sentence summary of the candidate's profile.
+3. List 3-5 specific strengths that match the JD — cite actual resume content, no generic filler.
+4. List 2-4 specific weaknesses or gaps relative to the JD requirements. Be honest.
+5. For each required skill, set "matched" true/false with a one-line "note" explaining why.
+6. Summarize work experience in 2-3 sentences.
+7. Summarize education in 1-2 sentences.
 8. Assign trustScore 0–100 honestly: 80–100 = Strong Match, 50–79 = Moderate Match, 0–49 = Weak Match.
 9. Set verdict to exactly one of: "Strong Match", "Moderate Match", "Weak Match".
-10. Write a final recommendation paragraph for the recruiter.
+10. Write a 2-3 sentence final recommendation for the recruiter.
+
+Be concise — short, specific sentences. No filler or repetition.
 
 Return ONLY valid JSON — no markdown, no code fences, no extra text:
 ${JSON_SCHEMA}`;
@@ -135,21 +137,17 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "'jd.skills' must be a non-empty array." }, { status: 400 });
     }
 
-    // Extract text from resume PDF
-    const resumeText = await extractPdfText(resumeUrl);
+    // Extract text from resume (and JD file, if provided) in parallel
+    const [resumeText, jdText] = await Promise.all([
+      extractPdfText(resumeUrl),
+      hasJDFile ? extractPdfText(jdFileUrl!) : Promise.resolve(null),
+    ]);
     if (!resumeText)
       return NextResponse.json({ error: "Could not extract text from the resume PDF." }, { status: 400 });
+    if (hasJDFile && !jdText)
+      return NextResponse.json({ error: "Could not extract text from the JD PDF." }, { status: 400 });
 
-    // Build prompt
-    let prompt: string;
-    if (hasJDFile) {
-      const jdText = await extractPdfText(jdFileUrl!);
-      if (!jdText)
-        return NextResponse.json({ error: "Could not extract text from the JD PDF." }, { status: 400 });
-      prompt = buildJDFilePrompt(jdText, resumeText);
-    } else {
-      prompt = buildManualPrompt(jd, resumeText);
-    }
+    const prompt = hasJDFile ? buildJDFilePrompt(jdText!, resumeText) : buildManualPrompt(jd, resumeText);
 
     // Call Groq
     const groqRes = await fetch(GROQ_API_URL, {
@@ -172,7 +170,7 @@ export async function POST(req: NextRequest) {
         ],
         temperature: 0.1,
         response_format: { type: "json_object" },
-        max_tokens: 4096,
+        max_tokens: 2048,
       }),
     });
 
@@ -218,7 +216,7 @@ export async function POST(req: NextRequest) {
 
     // Fire-and-forget: notify HR by email with a direct link to the persisted report
     if (session.user.email) {
-      const base = process.env.NEXTAUTH_URL ?? "http://localhost:4000";
+      const base = process.env.AUTH_URL ?? "http://localhost:4000";
       const portalUrl = evaluationId
         ? `${base}/dashboard/ai-resume/report/${evaluationId}`
         : `${base}/dashboard/ai-resume`;
