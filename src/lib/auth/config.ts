@@ -21,12 +21,17 @@ const config: NextAuthConfig = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const ds = await getDataSource();
-        const userRepo = ds.getRepository(User);
-
-        const user = await userRepo.findOne({
-          where: { email: credentials.email as string },
-        });
+        let user: User | null;
+        try {
+          const ds = await getDataSource();
+          const userRepo = ds.getRepository(User);
+          user = await userRepo.findOne({
+            where: { email: credentials.email as string },
+          });
+        } catch (err) {
+          console.error("[auth] authorize: DB lookup failed:", err);
+          return null;
+        }
 
         if (!user || !user.password) return null;
 
