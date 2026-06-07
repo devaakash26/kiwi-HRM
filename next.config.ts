@@ -8,6 +8,8 @@ const nextConfig: NextConfig = {
     "bcryptjs",
     "nodemailer",
     "cloudinary",
+    "pdf-parse",
+    "pdfjs-dist",
   ],
   devIndicators: false,
 };
