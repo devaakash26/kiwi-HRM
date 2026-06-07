@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth/config";
-import { pdf as pdfParse } from "pdf-parse";
+import { extractText, getDocumentProxy } from "unpdf";
 import { sendResumeReportNotification } from "@/lib/email/resume-report";
 import { getDataSource } from "@/lib/db/data-source";
 import { AiResumeEvaluation } from "@/lib/db/entities/AiResumeEvaluation";
@@ -35,9 +35,10 @@ const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 async function extractPdfText(url: string): Promise<string> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Failed to fetch file (${response.status}): ${url}`);
-  const buffer = Buffer.from(await response.arrayBuffer());
-  const data = await pdfParse(buffer);
-  return (data.text ?? "").trim();
+  const buffer = new Uint8Array(await response.arrayBuffer());
+  const pdf = await getDocumentProxy(buffer);
+  const { text } = await extractText(pdf, { mergePages: true });
+  return text.trim();
 }
 
 const JSON_SCHEMA = `{"trustScore":<0-100>,"verdict":"<Strong Match|Moderate Match|Weak Match>","candidateName":"<string>","candidateEmail":<string|null>,"candidatePhone":<string|null>,"summary":"<string>","strengths":["<string>",...],"weaknesses":["<string>",...],"skillsMatch":[{"skill":"<string>","matched":<boolean>,"note":"<string>"},...],"experience":"<string>","education":"<string>","recommendation":"<string>"}`;
