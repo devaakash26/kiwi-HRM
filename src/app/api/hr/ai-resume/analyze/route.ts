@@ -28,6 +28,8 @@ interface AnalysisReport {
   recommendation: string;
 }
 
+export const maxDuration = 60;
+
 const GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 async function extractPdfText(url: string): Promise<string> {
