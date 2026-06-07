@@ -1,5 +1,6 @@
 import Navbar from "@/components/layout/Navbar";
 import HeroSection from "@/components/landing/HeroSection";
+import { Analytics } from "@vercel/analytics/next";
 
 export default function HomePage() {
   return (
@@ -8,6 +9,7 @@ export default function HomePage() {
       <main>
         <HeroSection />
       </main>
+      <Analytics />
     </>
   );
 }
