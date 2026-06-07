@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getDataSource } from "@/lib/db/data-source";
 import { User, Role } from "@/lib/db/entities/User";
+import { sendVerificationEmail } from "@/lib/email/verify";
+
+function generateOtp(): string {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -43,21 +48,34 @@ export async function POST(req: NextRequest) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 12);
+    const name = `${firstName} ${lastName ?? ""}`.trim();
+    const otp = generateOtp();
 
     const user = userRepo.create({
-      name: `${firstName} ${lastName ?? ""}`.trim(),
+      name,
       email,
       password: hashedPassword,
       role: Role.USER,
       image: null,
       googleId: null,
+      emailVerified: false,
+      emailVerificationOtp: otp,
+      emailVerificationOtpExpiresAt: new Date(Date.now() + 10 * 60 * 1000),
     });
 
     await userRepo.save(user);
 
+    try {
+      await sendVerificationEmail({ to: email, name, otp });
+    } catch (emailErr) {
+      console.error("[EMAIL] Failed to send verification email:", emailErr);
+      // Don't fail the request if email fails — account is created and the
+      // user can request a fresh code from the verification page.
+    }
+
     // Don't expose password or sensitive fields
     return NextResponse.json(
-      { message: "Account created successfully.", userId: user.id },
+      { message: "Account created successfully.", userId: user.id, email: user.email },
       { status: 201 },
     );
   } catch (error) {

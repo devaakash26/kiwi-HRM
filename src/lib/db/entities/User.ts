@@ -76,6 +76,15 @@ export class User {
   @Column({ type: "boolean", default: false })
   onboardingCompleted!: boolean;
 
+  @Column({ type: "boolean", default: false })
+  emailVerified!: boolean;
+
+  @Column({ type: "varchar", length: 6, nullable: true })
+  emailVerificationOtp!: string | null;
+
+  @Column({ type: "timestamp", nullable: true })
+  emailVerificationOtpExpiresAt!: Date | null;
+
   @Column({ type: "timestamp", nullable: true })
   lastLoginAt!: Date | null;
 
