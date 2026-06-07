@@ -1,5 +1,4 @@
 import NextAuth, { type NextAuthConfig } from "next-auth";
-import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { getDataSource } from "@/lib/db/data-source";
@@ -14,11 +13,6 @@ const config: NextAuthConfig = {
   },
 
   providers: [
-    Google({
-      clientId: process.env.GOOGLE_CLIENT_ID!,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-    }),
-
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },
@@ -57,50 +51,6 @@ const config: NextAuthConfig = {
   ],
 
   callbacks: {
-    async signIn({ user, account }) {
-      // Handle Google OAuth — create or link account in our DB
-      if (account?.provider === "google") {
-        try {
-          const ds = await getDataSource();
-          const userRepo = ds.getRepository(User);
-
-          let existing = await userRepo.findOne({
-            where: { email: user.email! },
-          });
-
-          if (!existing) {
-            // First time sign-in with Google — create the user
-            existing = userRepo.create({
-              email: user.email!,
-              name: user.name ?? null,
-              image: user.image ?? null,
-              googleId: account.providerAccountId,
-              role: Role.USER,
-              password: null,
-            });
-            await userRepo.save(existing);
-          } else if (!existing.googleId) {
-            // Existing email/password user — link Google account
-            existing.googleId = account.providerAccountId;
-            existing.image = user.image ?? existing.image;
-            await userRepo.save(existing);
-          }
-
-          // Pass DB id & role into the token
-          user.id = existing.id;
-          (user as Record<string, unknown>).role = existing.role;
-          (user as Record<string, unknown>).companyId = existing.companyId;
-          (user as Record<string, unknown>).onboardingCompleted =
-            existing.onboardingCompleted;
-          user.image = existing.image;
-        } catch (err) {
-          console.error("[AUTH signIn Google]", err);
-          return false;
-        }
-      }
-      return true;
-    },
-
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id!;

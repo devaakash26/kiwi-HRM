@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": ". $HOME/.nvm/nvm.sh && nvm use && next dev -p 4000",
+    "dev": ". $HOME/.nvm/nvm.sh && nvm use && NODE_OPTIONS='--max-http-header-size=32768' next dev -p 4000",
     "build": "next build",
-    "start": "next start",
+    "start": "NODE_OPTIONS='--max-http-header-size=32768' next start",
     "lint": "eslint",
     "seed:super-admin": ". $HOME/.nvm/nvm.sh && nvm use && tsx src/scripts/seed-super-admin.ts",
     "promote:super-admin": ". $HOME/.nvm/nvm.sh && nvm use && tsx src/scripts/promote-super-admin.ts",

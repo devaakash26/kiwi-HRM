@@ -13,13 +13,6 @@ import {
   Settings,
 } from "lucide-react";
 
-const links = [
-  { label: "Product", href: "#features" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "Customers", href: "#stats" },
-  { label: "Resources", href: "#" },
-];
-
 function getInitials(name?: string | null) {
   if (!name) return "?";
   return name
@@ -86,19 +79,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop nav links */}
-        {isLanding && (
-          <nav className="hidden md:flex items-center gap-6">
-            {links.map((l) => (
-              <Link
-                key={l.label}
-                href={l.href}
-                className="text-[13.5px] font-medium text-gray-500 hover:text-gray-900 transition-colors"
-              >
-                {l.label}
-              </Link>
-            ))}
-          </nav>
-        )}
+        {isLanding && <nav className="hidden md:flex items-center gap-6"></nav>}
 
         {/* Desktop right side */}
         <div className="hidden md:flex items-center gap-2 ml-auto">
@@ -194,17 +175,6 @@ export default function Navbar() {
       {/* Mobile menu */}
       {open && (
         <div className="md:hidden border-t border-gray-100 bg-white px-5 py-4 space-y-1">
-          {isLanding &&
-            links.map((l) => (
-              <Link
-                key={l.label}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                className="block py-2 text-sm font-medium text-gray-600 hover:text-gray-900"
-              >
-                {l.label}
-              </Link>
-            ))}
           <div className="pt-3 flex flex-col gap-2 border-t border-gray-100 mt-2">
             {isLoggedIn ? (
               <>

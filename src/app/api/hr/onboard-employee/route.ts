@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
     designation: designation ?? null,
     department: department ?? null,
     bio: bio ?? null,
-    dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
+    dateOfBirth: dateOfBirth ?? null,
     role: Role.USER,
     companyId,
     isActive: true,
