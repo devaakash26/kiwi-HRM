@@ -11,7 +11,11 @@ function getBaseUrl(): string {
   return process.env.AUTH_URL ?? "http://localhost:4000";
 }
 
-export async function publishToRoute(path: string, body: unknown, delaySeconds?: number): Promise<void> {
+export async function publishToRoute(
+  path: string,
+  body: unknown,
+  delaySeconds?: number,
+): Promise<void> {
   await getQStashClient().publishJSON({
     url: `${getBaseUrl()}${path}`,
     body,
