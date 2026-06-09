@@ -51,11 +51,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  try {
   const ds = await getDataSource();
   const userRepo = ds.getRepository(User);
   const companyRepo = ds.getRepository(Company);
-
-  try {
     // Check if email already exists
     const existing = await userRepo.findOne({ where: { email: hrEmail } });
     if (existing) {
