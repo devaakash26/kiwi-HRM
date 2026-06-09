@@ -7,7 +7,7 @@ import StepResumeUpload from "./StepResumeUpload";
 import StepAnalyzing from "./StepAnalyzing";
 import StepReport from "./StepReport";
 import StepBulkUpload from "./StepBulkUpload";
-import StepBulkResults from "./StepBulkResults";
+import NotificationModal from "./NotificationModal";
 import type { JDData } from "./StepJDSetup";
 import type { AnalysisReport } from "./StepReport";
 import type { BulkResume } from "./StepBulkUpload";
@@ -52,6 +52,9 @@ export default function AIResumeChecker() {
   const [batchId, setBatchId] = useState<string | null>(null);
   const [bulkError, setBulkError] = useState<string | null>(null);
   const [bulkStarting, setBulkStarting] = useState(false);
+  const [showNotificationModal, setShowNotificationModal] = useState(false);
+  const [batchTitle, setBatchTitle] = useState("");
+  const [batchResumeCount, setBatchResumeCount] = useState(0);
 
   const apiDoneRef = useRef(false);
   const timerDoneRef = useRef(false);
@@ -103,20 +106,25 @@ export default function AIResumeChecker() {
   const startBulkAnalysis = useCallback(async () => {
     setBulkError(null);
     setBulkStarting(true);
+    const doneResumes = bulkResumes.filter((r) => r.status === "done");
+    const title = `${jdData.role || "Bulk Analysis"} — ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
     try {
       const res = await fetch("/api/hr/ai-resume/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          resumes: bulkResumes.filter((r) => r.status === "done").map((r) => ({ url: r.url, fileName: r.fileName })),
+          resumes: doneResumes.map((r) => ({ url: r.url, fileName: r.fileName })),
           jdFileUrl: jdData.jdFileUrl ?? null,
           jd: { role: jdData.role, skills: jdData.skills, bio: jdData.bio, description: jdData.description },
+          title,
         }),
       });
       if (res.ok) {
         const json = await res.json();
         setBatchId(json.batchId);
-        setStep(3);
+        setBatchTitle(title);
+        setBatchResumeCount(doneResumes.length);
+        setShowNotificationModal(true);
       } else {
         const json = await res.json().catch(() => null);
         setBulkError(json?.error ?? "Failed to start batch analysis. Please try again.");
@@ -208,13 +216,21 @@ export default function AIResumeChecker() {
           onBack={() => setStep(1)}
         />
       )}
-      {mode === "bulk" && step === 3 && bulkStarting && (
+      {mode === "bulk" && bulkStarting && (
         <div className="flex items-center justify-center py-24">
           <p className="text-[13px] text-gray-400">Starting batch analysis…</p>
         </div>
       )}
-      {mode === "bulk" && step === 3 && !bulkStarting && batchId && (
-        <StepBulkResults batchId={batchId} onReset={handleReset} />
+      {showNotificationModal && batchId && (
+        <NotificationModal
+          batchId={batchId}
+          resumeCount={batchResumeCount}
+          title={batchTitle}
+          onDone={() => {
+            setShowNotificationModal(false);
+            window.location.href = "/dashboard/ai-resume/history";
+          }}
+        />
       )}
     </div>
   );

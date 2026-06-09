@@ -73,7 +73,7 @@ function makeLocalId(): string {
   return `local-${Date.now()}-${nextLocalId}`;
 }
 
-const MAX_FILES = 50;
+const MAX_FILES = 200;
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

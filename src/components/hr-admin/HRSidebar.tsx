@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Home, User, UserPlus, Sparkles, LogOut } from "lucide-react";
+import { Home, User, UserPlus, Sparkles, Clock, LogOut } from "lucide-react";
 
 const NAV = [
   { href: "/dashboard", icon: Home, label: "Home", adminOnly: false },
@@ -19,6 +19,12 @@ const NAV = [
     href: "/dashboard/ai-resume",
     icon: Sparkles,
     label: "AI Check",
+    adminOnly: true,
+  },
+  {
+    href: "/dashboard/ai-resume/history",
+    icon: Clock,
+    label: "History",
     adminOnly: true,
   },
 ];

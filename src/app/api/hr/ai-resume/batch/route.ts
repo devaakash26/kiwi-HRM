@@ -18,7 +18,38 @@ interface ResumeFile {
   fileName?: string | null;
 }
 
-const MAX_RESUMES = 50;
+const MAX_RESUMES = 200;
+
+/**
+ * Auto-generate a human-friendly batch title from the JD role + current date,
+ * e.g. "Senior Frontend Engineer — Jun 9, 2026".
+ */
+function generateTitle(jdRole: string | null, jdFileUrl: string | null): string {
+  const datePart = new Date().toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  if (jdRole) return `${jdRole} — ${datePart}`;
+
+  // Fall back to the JD file name when using a file upload
+  if (jdFileUrl) {
+    try {
+      const url = new URL(jdFileUrl);
+      const segments = url.pathname.split("/");
+      const fileName = decodeURIComponent(segments[segments.length - 1] ?? "")
+        .replace(/\.[^.]+$/, "") // strip extension
+        .replace(/[_-]+/g, " ")  // normalise separators
+        .trim();
+      if (fileName) return `${fileName} — ${datePart}`;
+    } catch {
+      // URL parsing failed — fall through
+    }
+  }
+
+  return `Batch Analysis — ${datePart}`;
+}
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -27,10 +58,11 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { resumes, jdFileUrl, jd } = body as {
+    const { resumes, jdFileUrl, jd, title } = body as {
       resumes: ResumeFile[];
       jdFileUrl?: string | null;
       jd?: JobDescription;
+      title?: string;
     };
 
     if (!Array.isArray(resumes) || resumes.length === 0)
@@ -58,8 +90,14 @@ export async function POST(req: NextRequest) {
     const batchRepo = ds.getRepository(AiResumeBatch);
     const itemRepo = ds.getRepository(AiResumeBatchItem);
 
+    const batchTitle =
+      title && typeof title === "string" && title.trim()
+        ? title.trim().slice(0, 255)
+        : generateTitle(hasJDFile ? null : jd!.role, hasJDFile ? jdFileUrl! : null);
+
     const batch = await batchRepo.save(
       batchRepo.create({
+        title: batchTitle,
         jdUrl: hasJDFile ? jdFileUrl! : null,
         jdRole: hasJDFile ? null : jd!.role,
         jdSkills: hasJDFile ? null : jd!.skills,
@@ -90,5 +128,61 @@ export async function POST(req: NextRequest) {
     const msg = error instanceof Error ? error.message : String(error);
     console.error("[ai-resume/batch] Error:", msg);
     return NextResponse.json({ error: "Failed to start batch analysis", detail: msg }, { status: 500 });
+  }
+}
+
+export async function GET(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user?.id)
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  try {
+    const { searchParams } = req.nextUrl;
+    const page = Math.max(1, parseInt(searchParams.get("page") ?? "1", 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get("limit") ?? "20", 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const ds = await getDataSource();
+    const dbUser = await ds.getRepository(User).findOne({ where: { id: session.user.id } });
+
+    const batchRepo = ds.getRepository(AiResumeBatch);
+    const qb = batchRepo.createQueryBuilder("batch");
+
+    // Show batches the user created OR batches from the same company
+    if (dbUser?.companyId) {
+      qb.where("(batch.creator_id = :userId OR batch.company_id = :companyId)", {
+        userId: session.user.id,
+        companyId: dbUser.companyId,
+      });
+    } else {
+      qb.where("batch.creator_id = :userId", { userId: session.user.id });
+    }
+
+    qb.orderBy("batch.created_at", "DESC").skip(skip).take(limit);
+
+    const [batches, total] = await qb.getManyAndCount();
+
+    const hasActiveJobs = batches.some((b) => b.status === AiResumeBatchStatus.PROCESSING);
+
+    return NextResponse.json({
+      batches: batches.map((b) => ({
+        id: b.id,
+        title: b.title,
+        status: b.status,
+        totalCount: b.totalCount,
+        completedCount: b.completedCount,
+        failedCount: b.failedCount,
+        createdAt: b.createdAt,
+        jdRole: b.jdRole,
+      })),
+      total,
+      page,
+      limit,
+      hasActiveJobs,
+    });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error("[ai-resume/batch] GET Error:", msg);
+    return NextResponse.json({ error: "Failed to list batches", detail: msg }, { status: 500 });
   }
 }

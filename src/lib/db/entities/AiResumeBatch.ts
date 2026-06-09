@@ -24,6 +24,10 @@ export class AiResumeBatch {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
+  /** User-facing label — auto-generated from the JD role + date if not provided */
+  @Column({ type: "varchar", length: 255, nullable: true, name: "title" })
+  title!: string | null;
+
   /** Cloudinary URL of the JD PDF — null when HR used the manual form */
   @Column({ type: "text", nullable: true, name: "jd_url" })
   jdUrl!: string | null;
