@@ -4,6 +4,8 @@ import { User } from "./entities/User";
 import { Company } from "./entities/Company";
 import { Post } from "./entities/Post";
 import { AiResumeEvaluation } from "./entities/AiResumeEvaluation";
+import { AiResumeBatch } from "./entities/AiResumeBatch";
+import { AiResumeBatchItem } from "./entities/AiResumeBatchItem";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -19,7 +21,7 @@ function createDataSource(): DataSource {
     username: process.env.DB_USER!,
     password: process.env.DB_PASSWORD!,
     ssl: { rejectUnauthorized: false },
-    entities: [User, Company, Post, AiResumeEvaluation],
+    entities: [User, Company, Post, AiResumeEvaluation, AiResumeBatch, AiResumeBatchItem],
     synchronize: process.env.NODE_ENV === "development",
     logging: false,
     extra: {
@@ -38,6 +40,8 @@ export async function getDataSource(): Promise<DataSource> {
       global.__typeormDataSource.getMetadata(Company);
       global.__typeormDataSource.getMetadata(Post);
       global.__typeormDataSource.getMetadata(AiResumeEvaluation);
+      global.__typeormDataSource.getMetadata(AiResumeBatch);
+      global.__typeormDataSource.getMetadata(AiResumeBatchItem);
       // Guard against terminated idle connections: verify the connection is alive
       await global.__typeormDataSource.query("SELECT 1");
       return global.__typeormDataSource;

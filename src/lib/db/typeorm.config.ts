@@ -15,6 +15,8 @@ import { User } from "./entities/User";
 import { Company } from "./entities/Company";
 import { Post } from "./entities/Post";
 import { AiResumeEvaluation } from "./entities/AiResumeEvaluation";
+import { AiResumeBatch } from "./entities/AiResumeBatch";
+import { AiResumeBatchItem } from "./entities/AiResumeBatchItem";
 
 // Load .env.local when running CLI outside Next.js
 config({ path: ".env.local" });
@@ -27,7 +29,7 @@ const AppDataSource = new DataSource({
   username: process.env.DB_USER!,
   password: process.env.DB_PASSWORD!,
   ssl: { rejectUnauthorized: false },
-  entities: [User, Company, Post, AiResumeEvaluation],
+  entities: [User, Company, Post, AiResumeEvaluation, AiResumeBatch, AiResumeBatchItem],
   migrations: ["src/lib/db/migrations/*.ts"],
   // NEVER enable synchronize in the CLI config
   synchronize: false,
