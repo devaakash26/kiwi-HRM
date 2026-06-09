@@ -4,8 +4,10 @@ import { getDataSource } from "@/lib/db/data-source";
 import { AiResumeBatch, AiResumeBatchStatus } from "@/lib/db/entities/AiResumeBatch";
 import { AiResumeBatchItem, AiResumeBatchItemStatus } from "@/lib/db/entities/AiResumeBatchItem";
 import { AiResumeEvaluation } from "@/lib/db/entities/AiResumeEvaluation";
+import { User } from "@/lib/db/entities/User";
 import {
   type JobDescription,
+  type AnalysisReport,
   extractPdfText,
   buildManualPrompt,
   buildJDFilePrompt,
@@ -13,6 +15,7 @@ import {
   GroqRateLimitError,
 } from "@/lib/ai-resume/analysis";
 import { publishToRoute } from "@/lib/queue/qstash";
+import { sendBatchCompleteNotification } from "@/lib/email/batch-complete";
 
 export const maxDuration = 60;
 
@@ -53,6 +56,9 @@ async function processBatch(req: NextRequest): Promise<NextResponse> {
   if (items.length === 0) {
     batch.status = AiResumeBatchStatus.COMPLETED;
     await batchRepo.save(batch);
+    sendBatchCompletionEmail(ds, batch).catch((e) =>
+      console.error("[ai-resume/batch/process] Completion email failed:", e),
+    );
     return NextResponse.json({ ok: true, done: true });
   }
 
@@ -153,9 +159,50 @@ async function processBatch(req: NextRequest): Promise<NextResponse> {
   } else {
     batch.status = AiResumeBatchStatus.COMPLETED;
     await batchRepo.save(batch);
+    sendBatchCompletionEmail(ds, batch).catch((e) =>
+      console.error("[ai-resume/batch/process] Completion email failed:", e),
+    );
   }
 
   return NextResponse.json({ ok: true, processed: items.length, remaining, hitRateLimit });
+}
+
+/**
+ * Fire-and-forget: look up the creator's email and the top 3 candidates,
+ * then send the batch-complete notification email.
+ */
+async function sendBatchCompletionEmail(
+  ds: Awaited<ReturnType<typeof getDataSource>>,
+  batch: AiResumeBatch,
+) {
+  const creator = await ds.getRepository(User).findOne({ where: { id: batch.creatorId } });
+  if (!creator?.email) return;
+
+  const completedItems = await ds.getRepository(AiResumeBatchItem).find({
+    where: { batchId: batch.id, status: AiResumeBatchItemStatus.COMPLETED },
+    relations: { evaluation: true },
+  });
+
+  const topCandidates = completedItems
+    .filter((i) => i.evaluation)
+    .map((i) => {
+      const r = i.evaluation!.reportData as AnalysisReport;
+      return { name: r.candidateName ?? "Unknown", score: r.trustScore ?? 0, verdict: r.verdict ?? "" };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 3);
+
+  const base = process.env.AUTH_URL ?? "http://localhost:4000";
+  await sendBatchCompleteNotification({
+    to: creator.email,
+    hrName: creator.name ?? "HR Team",
+    batchTitle: batch.title ?? "Batch Analysis",
+    totalAnalyzed: batch.totalCount,
+    completedCount: batch.completedCount,
+    failedCount: batch.failedCount,
+    topCandidates,
+    portalUrl: `${base}/dashboard/ai-resume/history/${batch.id}`,
+  });
 }
 
 export const POST = verifySignatureAppRouter(processBatch);
