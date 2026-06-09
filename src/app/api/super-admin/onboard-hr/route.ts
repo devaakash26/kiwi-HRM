@@ -55,74 +55,81 @@ export async function POST(req: NextRequest) {
   const userRepo = ds.getRepository(User);
   const companyRepo = ds.getRepository(Company);
 
-  // Check if email already exists
-  const existing = await userRepo.findOne({ where: { email: hrEmail } });
-  if (existing) {
+  try {
+    // Check if email already exists
+    const existing = await userRepo.findOne({ where: { email: hrEmail } });
+    if (existing) {
+      return NextResponse.json(
+        { error: "An account with this email already exists" },
+        { status: 409 },
+      );
+    }
+
+    // Generate a unique slug for the company
+    let slug = slugify(companyName);
+    const slugExists = await companyRepo.findOne({ where: { slug } });
+    if (slugExists) slug = `${slug}-${Date.now()}`;
+
+    const tempPassword = generateTempPassword();
+    const hashedPassword = await bcrypt.hash(tempPassword, 12);
+
+    // Create company
+    const company = companyRepo.create({
+      name: companyName,
+      slug,
+      website: companyWebsite || null,
+      industry: companyIndustry || null,
+      size: companySize || null,
+      address: companyAddress || null,
+      city: companyCity || null,
+      country: companyCountry || null,
+      description: companyDescription || null,
+      status: CompanyStatus.ACTIVE,
+    });
+    await companyRepo.save(company);
+
+    // Create HR admin user
+    const hrUser = userRepo.create({
+      name: hrName,
+      email: hrEmail,
+      password: hashedPassword,
+      phone: hrPhone || null,
+      designation: hrDesignation || "HR Administrator",
+      role: Role.ADMIN,
+      status: UserStatus.ACTIVE,
+      isActive: true,
+      companyId: company.id,
+      googleId: null,
+      image: null,
+    });
+    await userRepo.save(hrUser);
+
+    // Send onboarding email
+    try {
+      await sendOnboardHREmail({
+        to: hrEmail,
+        hrName,
+        companyName,
+        tempPassword,
+        loginUrl: `${process.env.AUTH_URL}/login`,
+      });
+    } catch (emailErr) {
+      console.error("[EMAIL] Failed to send onboarding email:", emailErr);
+    }
+
     return NextResponse.json(
-      { error: "An account with this email already exists" },
-      { status: 409 },
+      {
+        message: "HR Admin onboarded successfully",
+        companyId: company.id,
+        userId: hrUser.id,
+      },
+      { status: 201 },
+    );
+  } catch (err) {
+    console.error("[ONBOARD_HR] Error:", err);
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
     );
   }
-
-  // Generate a unique slug for the company
-  let slug = slugify(companyName);
-  const slugExists = await companyRepo.findOne({ where: { slug } });
-  if (slugExists) slug = `${slug}-${Date.now()}`;
-
-  const tempPassword = generateTempPassword();
-  const hashedPassword = await bcrypt.hash(tempPassword, 12);
-
-  // Create company
-  const company = companyRepo.create({
-    name: companyName,
-    slug,
-    website: companyWebsite ?? null,
-    industry: companyIndustry ?? null,
-    size: companySize ?? null,
-    address: companyAddress ?? null,
-    city: companyCity ?? null,
-    country: companyCountry ?? null,
-    description: companyDescription ?? null,
-    status: CompanyStatus.ACTIVE,
-  });
-  await companyRepo.save(company);
-
-  // Create HR admin user
-  const hrUser = userRepo.create({
-    name: hrName,
-    email: hrEmail,
-    password: hashedPassword,
-    phone: hrPhone ?? null,
-    designation: hrDesignation ?? "HR Administrator",
-    role: Role.ADMIN,
-    status: UserStatus.ACTIVE,
-    isActive: true,
-    companyId: company.id,
-    googleId: null,
-    image: null,
-  });
-  await userRepo.save(hrUser);
-
-  // Send onboarding email
-  try {
-    await sendOnboardHREmail({
-      to: hrEmail,
-      hrName,
-      companyName,
-      tempPassword,
-      loginUrl: `${process.env.AUTH_URL}/login`,
-    });
-  } catch (emailErr) {
-    console.error("[EMAIL] Failed to send onboarding email:", emailErr);
-    // Don't fail the request if email fails — account is created
-  }
-
-  return NextResponse.json(
-    {
-      message: "HR Admin onboarded successfully",
-      companyId: company.id,
-      userId: hrUser.id,
-    },
-    { status: 201 },
-  );
 }
